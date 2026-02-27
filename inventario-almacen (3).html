@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario de Almacén</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Archivo:wght@300;600;900&display=swap');
+        
+        :root {
+            --primary: #FF6B35;
+            --secondary: #004E89;
+            --accent: #F7B801;
+            --dark: #1A1A2E;
+            --light: #F8F9FA;
+            --success: #06D6A0;
+            --warning: #FFB703;
+            --refrigeracion: #4CC9F0;
+            --congelacion: #7209B7;
+            --border: #E8E8E8;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Archivo', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px var(--shadow);
+            margin-bottom: 30px;
+            border-left: 6px solid var(--primary);
+            animation: slideDown 0.5s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h1 {
+            font-weight: 900;
+            font-size: 2.5rem;
+            color: var(--dark);
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1rem;
+            font-weight: 300;
+        }
+        
+        .controls {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px var(--shadow);
+            margin-bottom: 30px;
+            animation: fadeIn 0.6s ease-out 0.2s both;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Archivo', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #E55A2A;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 107, 53, 0.3);
+        }
+        
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #003D6E;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 78, 137, 0.3);
+        }
+        
+        .btn-accent {
+            background: var(--accent);
+            color: var(--dark);
+        }
+        
+        .btn-accent:hover {
+            background: #E5A801;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(247, 184, 1, 0.3);
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            animation: fadeIn 0.8s ease-out 0.4s both;
+        }
+        
+        .location-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px var(--shadow);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-top: 4px solid var(--primary);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .location-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, transparent 50%, rgba(255, 107, 53, 0.05) 50%);
+            pointer-events: none;
+        }
+        
+        .location-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px var(--shadow);
+        }
+        
+        .location-card.refrigeracion {
+            border-top-color: var(--refrigeracion);
+        }
+        
+        .location-card.congelacion {
+            border-top-color: var(--congelacion);
+        }
+        
+        .location-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .location-name {
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: var(--dark);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .storage-type {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .storage-type.refrigeracion {
+            background: linear-gradient(135deg, #4CC9F0 0%, #3A9AC7 100%);
+            color: white;
+        }
+        
+        .storage-type.congelacion {
+            background: linear-gradient(135deg, #7209B7 0%, #5A0790 100%);
+            color: white;
+        }
+        
+        .items-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        
+        .items-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .items-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .items-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+        
+        .item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #F8F9FA;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .item:hover {
+            background: #E8E9EA;
+            border-left-color: var(--primary);
+            transform: translateX(5px);
+        }
+        
+        .item-name {
+            font-weight: 500;
+            flex: 1;
+        }
+        
+        .item-quantity {
+            background: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0 10px;
+        }
+        
+        .btn-delete {
+            background: #DC3545;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-delete:hover {
+            background: #C82333;
+            transform: scale(1.05);
+        }
+        
+        .btn-add-item {
+            width: 100%;
+            margin-top: 15px;
+            background: var(--success);
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-add-item:hover {
+            background: #05C494;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(6, 214, 160, 0.3);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .modal h2 {
+            margin-bottom: 25px;
+            color: var(--dark);
+            font-weight: 900;
+            font-size: 1.8rem;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 0.95rem;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-family: 'Archivo', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            animation: fadeIn 0.7s ease-out 0.3s both;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px var(--shadow);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px var(--shadow);
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .transaction-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 8px;
+            text-transform: uppercase;
+        }
+        
+        .transaction-badge.entrada {
+            background: linear-gradient(135deg, #06D6A0 0%, #05C494 100%);
+            color: white;
+        }
+        
+        .transaction-badge.salida {
+            background: linear-gradient(135deg, #FF6B35 0%, #E55A2A 100%);
+            color: white;
+        }
+        
+        .item-actions {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .btn-action {
+            background: #6C757D;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            font-weight: 600;
+        }
+        
+        .btn-action:hover {
+            transform: scale(1.05);
+        }
+        
+        .btn-action.entrada {
+            background: var(--success);
+        }
+        
+        .btn-action.entrada:hover {
+            background: #05C494;
+        }
+        
+        .btn-action.salida {
+            background: var(--primary);
+        }
+        
+        .btn-action.salida:hover {
+            background: #E55A2A;
+        }
+        
+        .history-section {
+            margin-top: 30px;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px var(--shadow);
+            animation: fadeIn 0.9s ease-out 0.5s both;
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .history-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+        
+        .history-filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+        
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .filter-btn:hover {
+            border-color: var(--primary);
+        }
+        
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            padding: 15px;
+            border-left: 4px solid #ddd;
+            margin-bottom: 12px;
+            background: #F8F9FA;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        
+        .history-item:hover {
+            background: #E8E9EA;
+            transform: translateX(5px);
+        }
+        
+        .history-item.entrada {
+            border-left-color: var(--success);
+        }
+        
+        .history-item.salida {
+            border-left-color: var(--primary);
+        }
+        
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .history-item-product {
+            font-weight: 600;
+            font-size: 1.05rem;
+        }
+        
+        .history-item-quantity {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        .history-item-quantity.entrada {
+            color: var(--success);
+        }
+        
+        .history-item-quantity.salida {
+            color: var(--primary);
+        }
+        
+        .history-item-details {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .history-item-location {
+            font-weight: 600;
+            color: var(--secondary);
+        }
+        
+        .history-item-date {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 4px;
+        }
+        
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #F8F9FA;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+        }
+        
+        .user-item:hover {
+            background: #E8E9EA;
+            transform: translateX(5px);
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-name-role {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+        
+        .user-role-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .user-role-badge.admin {
+            background: linear-gradient(135deg, #FF6B35 0%, #E55A2A 100%);
+            color: white;
+        }
+        
+        .user-role-badge.cavero {
+            background: linear-gradient(135deg, #004E89 0%, #003D6E 100%);
+            color: white;
+        }
+        
+        .user-username {
+            color: #666;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+        
+        .item-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: #666;
+            font-weight: 700;
+        }
+        
+        .history-item-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            header > div {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 15px;
+            }
+            
+            header > div > div:last-child {
+                text-align: left !important;
+                width: 100%;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .item-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" style="display: flex; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div style="background: white; padding: 40px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 400px; width: 90%; animation: slideUp 0.5s ease;">
+            <h1 style="text-align: center; color: #1A1A2E; margin-bottom: 10px; font-size: 2rem;">🏭 Inventario</h1>
+            <p style="text-align: center; color: #666; margin-bottom: 30px; font-size: 0.9rem;">Sistema de Gestión de Almacén</p>
+            
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #1A1A2E;">Usuario</label>
+                <input type="text" id="loginUsername" placeholder="Ingresa tu usuario" style="width: 100%; padding: 12px 15px; border: 2px solid #E8E8E8; border-radius: 10px; font-family: 'Archivo', sans-serif; font-size: 1rem;" onkeypress="if(event.key==='Enter') document.getElementById('loginPassword').focus()">
+            </div>
+            
+            <div style="margin-bottom: 25px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #1A1A2E;">Contraseña</label>
+                <input type="password" id="loginPassword" placeholder="Ingresa tu contraseña" style="width: 100%; padding: 12px 15px; border: 2px solid #E8E8E8; border-radius: 10px; font-family: 'Archivo', sans-serif; font-size: 1rem;" onkeypress="if(event.key==='Enter') login()">
+            </div>
+            
+            <button onclick="login()" style="width: 100%; padding: 14px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 10px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 0.5px;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 20px rgba(102, 126, 234, 0.4)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                Iniciar Sesión
+            </button>
+            
+            <p style="text-align: center; margin-top: 20px; color: #999; font-size: 0.85rem;">
+                Usuario admin: <strong>admin</strong> / Contraseña: <strong>TURKY2026</strong>
+            </p>
+        </div>
+    </div>
+    
+    <!-- Main App -->
+    <div id="mainApp" style="display: none;">
+    <div class="container">
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>🏭 Inventario de Almacén</h1>
+                    <p class="subtitle">Gestión de ubicaciones y productos</p>
+                </div>
+                <div style="text-align: right;">
+                    <div style="margin-bottom: 8px;">
+                        <span style="font-weight: 600; color: #1A1A2E;">👤 <span id="currentUserName"></span></span>
+                        <span style="margin-left: 10px; padding: 4px 10px; background: #F8F9FA; border-radius: 12px; font-size: 0.85rem; font-weight: 600;" id="currentUserRole"></span>
+                    </div>
+                    <button class="btn btn-secondary" onclick="logout()" style="padding: 8px 16px; font-size: 0.9rem;">🚪 Cerrar Sesión</button>
+                </div>
+            </div>
+        </header>
+        
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalLocations">0</div>
+                <div class="stat-label">Ubicaciones</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalItems">0</div>
+                <div class="stat-label">Productos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalQuantity">0</div>
+                <div class="stat-label">Unidades Totales</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="button-group">
+                <button class="btn btn-primary admin-only" onclick="openAddLocationModal()">➕ Nueva Ubicación</button>
+                <button class="btn btn-secondary admin-only" onclick="loadPresetData()">📋 Cargar Datos Iniciales</button>
+                <button class="btn btn-accent admin-only" onclick="openUserManagement()">👥 Gestionar Usuarios</button>
+                <button class="btn btn-accent" onclick="exportData()">💾 Exportar Datos</button>
+            </div>
+        </div>
+        
+        <div class="grid" id="locationsGrid"></div>
+        
+        <div class="history-section">
+            <div class="history-header">
+                <h2 class="history-title">📊 Historial de Movimientos</h2>
+                <div class="history-filters">
+                    <button class="filter-btn active" onclick="filterHistory('all')">Todos</button>
+                    <button class="filter-btn" onclick="filterHistory('entrada')">Entradas</button>
+                    <button class="filter-btn" onclick="filterHistory('salida')">Salidas</button>
+                </div>
+            </div>
+            <div class="history-list" id="historyList"></div>
+        </div>
+    </div>
+    </div>
+    <!-- End Main App -->
+    
+    <!-- Modal para agregar ubicación -->
+    <div id="locationModal" class="modal">
+        <div class="modal-content">
+            <h2>Nueva Ubicación</h2>
+            <div class="form-group">
+                <label>Nombre de la Ubicación</label>
+                <input type="text" id="locationName" placeholder="Ej: CAVA DE PRODUCTO TERMINADO">
+            </div>
+            <div class="form-group">
+                <label>Tipo de Almacenamiento</label>
+                <select id="storageType">
+                    <option value="refrigeracion">Refrigeración</option>
+                    <option value="congelacion">Congelación</option>
+                </select>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="addLocation()">Agregar</button>
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para agregar item -->
+    <div id="itemModal" class="modal">
+        <div class="modal-content">
+            <h2>Agregar Producto</h2>
+            <input type="hidden" id="currentLocationId">
+            <div class="form-group">
+                <label>Código del Producto</label>
+                <input type="text" id="itemCode" placeholder="Ej: PROD001" style="text-transform: uppercase;">
+            </div>
+            <div class="form-group">
+                <label>Nombre del Producto</label>
+                <input type="text" id="itemName" placeholder="Ej: Carne molida premium">
+            </div>
+            <div class="form-group">
+                <label>Cantidad</label>
+                <input type="number" id="itemQuantity" placeholder="Ej: 50" min="1" value="1">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="addItem()">Agregar</button>
+                <button class="btn btn-secondary" onclick="closeItemModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para registrar movimiento -->
+    <div id="transactionModal" class="modal">
+        <div class="modal-content">
+            <h2 id="transactionTitle">Registrar Movimiento</h2>
+            <input type="hidden" id="transactionLocationId">
+            <input type="hidden" id="transactionItemId">
+            <input type="hidden" id="transactionType">
+            <div class="form-group">
+                <label>Producto</label>
+                <input type="text" id="transactionProductName" readonly>
+            </div>
+            <div class="form-group">
+                <label>Cantidad Actual</label>
+                <input type="number" id="transactionCurrentQuantity" readonly>
+            </div>
+            <div class="form-group">
+                <label id="transactionQuantityLabel">Cantidad</label>
+                <input type="number" id="transactionQuantity" placeholder="Ej: 10" min="1" value="1">
+            </div>
+            <div class="form-group">
+                <label>Observaciones (Opcional)</label>
+                <input type="text" id="transactionNotes" placeholder="Ej: Pedido #1234, Despacho a cliente X">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" id="transactionSubmitBtn" onclick="submitTransaction()">Registrar</button>
+                <button class="btn btn-secondary" onclick="closeTransactionModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para gestión de usuarios -->
+    <div id="userManagementModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <h2>👥 Gestión de Usuarios</h2>
+            <div style="margin-bottom: 20px;">
+                <button class="btn btn-primary" onclick="openAddUserModal()">➕ Crear Nuevo Usuario</button>
+            </div>
+            <div id="userList" style="max-height: 400px; overflow-y: auto;"></div>
+            <div class="modal-buttons" style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="closeUserManagement()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para agregar usuario -->
+    <div id="addUserModal" class="modal">
+        <div class="modal-content">
+            <h2>Crear Nuevo Usuario</h2>
+            <div class="form-group">
+                <label>Nombre de Usuario</label>
+                <input type="text" id="newUsername" placeholder="Ej: jperez">
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" id="newPassword" placeholder="Ingresa contraseña">
+            </div>
+            <div class="form-group">
+                <label>Nombre Completo</label>
+                <input type="text" id="newName" placeholder="Ej: Juan Pérez">
+            </div>
+            <div class="form-group">
+                <label>Rol</label>
+                <select id="newRole">
+                    <option value="cavero">Cavero (Solo entradas/salidas)</option>
+                    <option value="admin">Administrador (Acceso completo)</option>
+                </select>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="addUser()">Crear Usuario</button>
+                <button class="btn btn-secondary" onclick="closeAddUserModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Storage keys
+        const STORAGE_KEY = 'warehouse-inventory';
+        const HISTORY_KEY = 'warehouse-history';
+        const USERS_KEY = 'warehouse-users';
+        const SESSION_KEY = 'warehouse-session';
+        
+        let currentFilter = 'all';
+        let currentUser = null;
+        
+        // Default admin user
+        const DEFAULT_ADMIN = {
+            username: 'admin',
+            password: 'TURKY2026',
+            role: 'admin',
+            name: 'Administrador'
+        };
+        
+        // Initialize users with default admin
+        function initializeUsers() {
+            const users = localStorage.getItem(USERS_KEY);
+            if (!users) {
+                localStorage.setItem(USERS_KEY, JSON.stringify([DEFAULT_ADMIN]));
+            }
+        }
+        
+        // Load users
+        function loadUsers() {
+            try {
+                const data = localStorage.getItem(USERS_KEY);
+                return data ? JSON.parse(data) : [DEFAULT_ADMIN];
+            } catch (error) {
+                return [DEFAULT_ADMIN];
+            }
+        }
+        
+        // Save users
+        function saveUsers(users) {
+            try {
+                localStorage.setItem(USERS_KEY, JSON.stringify(users));
+                return true;
+            } catch (error) {
+                console.error('Error saving users:', error);
+                return false;
+            }
+        }
+        
+        // Check session
+        function checkSession() {
+            const session = localStorage.getItem(SESSION_KEY);
+            if (session) {
+                currentUser = JSON.parse(session);
+                showMainApp();
+            } else {
+                showLoginScreen();
+            }
+        }
+        
+        // Login
+        function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!username || !password) {
+                alert('Por favor ingresa usuario y contraseña');
+                return;
+            }
+            
+            const users = loadUsers();
+            const user = users.find(u => u.username === username && u.password === password);
+            
+            if (user) {
+                currentUser = user;
+                localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+                showMainApp();
+            } else {
+                alert('Usuario o contraseña incorrectos');
+            }
+        }
+        
+        // Logout
+        function logout() {
+            if (confirm('¿Deseas cerrar sesión?')) {
+                currentUser = null;
+                localStorage.removeItem(SESSION_KEY);
+                showLoginScreen();
+            }
+        }
+        
+        // Show login screen
+        function showLoginScreen() {
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+        
+        // Show main app
+        function showMainApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('currentUserName').textContent = currentUser.name;
+            document.getElementById('currentUserRole').textContent = currentUser.role === 'admin' ? 'Administrador' : 'Cavero';
+            
+            // Show/hide admin controls
+            const adminControls = document.querySelectorAll('.admin-only');
+            adminControls.forEach(control => {
+                control.style.display = currentUser.role === 'admin' ? 'inline-block' : 'none';
+            });
+            
+            init();
+        }
+        
+        // Open user management
+        function openUserManagement() {
+            if (currentUser.role !== 'admin') {
+                alert('Solo los administradores pueden gestionar usuarios');
+                return;
+            }
+            
+            document.getElementById('userManagementModal').classList.add('active');
+            renderUserList();
+        }
+        
+        // Close user management
+        function closeUserManagement() {
+            document.getElementById('userManagementModal').classList.remove('active');
+        }
+        
+        // Render user list
+        function renderUserList() {
+            const users = loadUsers();
+            const userList = document.getElementById('userList');
+            
+            userList.innerHTML = users.map((user, index) => `
+                <div class="user-item">
+                    <div class="user-info">
+                        <div class="user-name-role">
+                            <strong>${user.name}</strong>
+                            <span class="user-role-badge ${user.role}">${user.role === 'admin' ? 'Admin' : 'Cavero'}</span>
+                        </div>
+                        <div class="user-username">@${user.username}</div>
+                    </div>
+                    ${user.username !== 'admin' ? `
+                        <button class="btn-delete" onclick="deleteUser(${index})">🗑️</button>
+                    ` : '<span style="color: #999; font-size: 0.85rem;">Usuario por defecto</span>'}
+                </div>
+            `).join('');
+        }
+        
+        // Open add user modal
+        function openAddUserModal() {
+            document.getElementById('addUserModal').classList.add('active');
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newName').value = '';
+            document.getElementById('newRole').value = 'cavero';
+        }
+        
+        // Close add user modal
+        function closeAddUserModal() {
+            document.getElementById('addUserModal').classList.remove('active');
+        }
+        
+        // Add user
+        function addUser() {
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const name = document.getElementById('newName').value.trim();
+            const role = document.getElementById('newRole').value;
+            
+            if (!username || !password || !name) {
+                alert('Por favor completa todos los campos');
+                return;
+            }
+            
+            const users = loadUsers();
+            
+            if (users.find(u => u.username === username)) {
+                alert('Este nombre de usuario ya existe');
+                return;
+            }
+            
+            users.push({
+                username,
+                password,
+                name,
+                role
+            });
+            
+            if (saveUsers(users)) {
+                closeAddUserModal();
+                renderUserList();
+                alert('Usuario creado exitosamente');
+            }
+        }
+        
+        // Delete user
+        function deleteUser(index) {
+            if (!confirm('¿Estás seguro de eliminar este usuario?')) {
+                return;
+            }
+            
+            const users = loadUsers();
+            users.splice(index, 1);
+            
+            if (saveUsers(users)) {
+                renderUserList();
+            }
+        }
+        
+        // Load data from storage
+        async function loadData() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                return data ? JSON.parse(data) : { locations: [] };
+            } catch (error) {
+                console.log('No data found, starting fresh');
+                return { locations: [] };
+            }
+        }
+        
+        // Load history from storage
+        async function loadHistory() {
+            try {
+                const data = localStorage.getItem(HISTORY_KEY);
+                return data ? JSON.parse(data) : [];
+            } catch (error) {
+                console.log('No history found, starting fresh');
+                return [];
+            }
+        }
+        
+        // Save data to storage
+        async function saveData(data) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                return true;
+            } catch (error) {
+                console.error('Error saving data:', error);
+                alert('Error al guardar los datos: ' + error.message);
+                return false;
+            }
+        }
+        
+        // Save history to storage
+        async function saveHistory(history) {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+                return true;
+            } catch (error) {
+                console.error('Error saving history:', error);
+                alert('Error al guardar el historial: ' + error.message);
+                return false;
+            }
+        }
+        
+        // Initialize app
+        async function init() {
+            const data = await loadData();
+            const history = await loadHistory();
+            renderLocations(data.locations);
+            updateStats(data.locations);
+            renderHistory(history);
+        }
+        
+        // Render locations
+        function renderLocations(locations) {
+            const grid = document.getElementById('locationsGrid');
+            
+            if (locations.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No hay ubicaciones registradas. Haz clic en "Nueva Ubicación" para comenzar.</div>';
+                return;
+            }
+            
+            grid.innerHTML = locations.map((location, index) => `
+                <div class="location-card ${location.storageType}">
+                    <div class="location-header">
+                        <div class="location-name">${location.name}</div>
+                        <span class="storage-type ${location.storageType}">${location.storageType}</span>
+                    </div>
+                    <ul class="items-list">
+                        ${location.items.length === 0 ? '<li class="empty-state">Sin productos</li>' : ''}
+                        ${location.items.map((item, itemIndex) => `
+                            <li class="item">
+                                <div class="item-info">
+                                    <span class="item-code">#${item.code}</span>
+                                    <span class="item-name">${item.name}</span>
+                                </div>
+                                <span class="item-quantity">${item.quantity}</span>
+                                <div class="item-actions">
+                                    <button class="btn-action entrada" onclick="openTransactionModal(${index}, ${itemIndex}, 'entrada')" title="Registrar entrada">➕</button>
+                                    <button class="btn-action salida" onclick="openTransactionModal(${index}, ${itemIndex}, 'salida')" title="Registrar salida">➖</button>
+                                    ${currentUser.role === 'admin' ? `<button class="btn-delete" onclick="deleteItem(${index}, ${itemIndex})">🗑️</button>` : ''}
+                                </div>
+                            </li>
+                        `).join('')}
+                    </ul>
+                    ${currentUser.role === 'admin' ? `<button class="btn-add-item" onclick="openAddItemModal(${index})">➕ Agregar Producto</button>` : ''}
+                </div>
+            `).join('');
+        }
+        
+        // Update statistics
+        function updateStats(locations) {
+            const totalLocations = locations.length;
+            let totalItems = 0;
+            let totalQuantity = 0;
+            
+            locations.forEach(location => {
+                totalItems += location.items.length;
+                location.items.forEach(item => {
+                    totalQuantity += parseInt(item.quantity);
+                });
+            });
+            
+            document.getElementById('totalLocations').textContent = totalLocations;
+            document.getElementById('totalItems').textContent = totalItems;
+            document.getElementById('totalQuantity').textContent = totalQuantity;
+        }
+        
+        // Render history
+        function renderHistory(history) {
+            const historyList = document.getElementById('historyList');
+            
+            const filteredHistory = currentFilter === 'all' 
+                ? history 
+                : history.filter(h => h.type === currentFilter);
+            
+            if (filteredHistory.length === 0) {
+                historyList.innerHTML = '<div class="empty-state">No hay movimientos registrados</div>';
+                return;
+            }
+            
+            historyList.innerHTML = filteredHistory.reverse().map(transaction => {
+                const date = new Date(transaction.date);
+                const formattedDate = date.toLocaleString('es-CO', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                const quantityPrefix = transaction.type === 'entrada' ? '+' : '-';
+                
+                return `
+                    <div class="history-item ${transaction.type}">
+                        <div class="history-item-header">
+                            <div>
+                                <span class="history-item-code">#${transaction.productCode}</span>
+                                <span class="history-item-product">${transaction.productName}</span>
+                            </div>
+                            <span class="history-item-quantity ${transaction.type}">${quantityPrefix}${transaction.quantity}</span>
+                        </div>
+                        <div class="history-item-details">
+                            <span class="history-item-location">${transaction.locationName}</span>
+                            <span class="transaction-badge ${transaction.type}">${transaction.type}</span>
+                            ${transaction.user ? `<span style="margin-left: 8px; color: #666;">👤 ${transaction.user}</span>` : ''}
+                            ${transaction.notes ? `<div style="margin-top: 5px; font-style: italic;">📝 ${transaction.notes}</div>` : ''}
+                        </div>
+                        <div class="history-item-date">${formattedDate}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Filter history
+        async function filterHistory(filter) {
+            currentFilter = filter;
+            
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            const history = await loadHistory();
+            renderHistory(history);
+        }
+        
+        // Open add location modal
+        function openAddLocationModal() {
+            document.getElementById('locationModal').classList.add('active');
+            document.getElementById('locationName').value = '';
+            document.getElementById('storageType').value = 'refrigeracion';
+        }
+        
+        // Close modal
+        function closeModal() {
+            document.getElementById('locationModal').classList.remove('active');
+        }
+        
+        // Add location
+        async function addLocation() {
+            const name = document.getElementById('locationName').value.trim();
+            const storageType = document.getElementById('storageType').value;
+            
+            if (!name) {
+                alert('Por favor ingresa un nombre para la ubicación');
+                return;
+            }
+            
+            const data = await loadData();
+            data.locations.push({
+                name: name,
+                storageType: storageType,
+                items: []
+            });
+            
+            if (await saveData(data)) {
+                closeModal();
+                renderLocations(data.locations);
+                updateStats(data.locations);
+            }
+        }
+        
+        // Open add item modal
+        function openAddItemModal(locationIndex) {
+            document.getElementById('itemModal').classList.add('active');
+            document.getElementById('currentLocationId').value = locationIndex;
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemQuantity').value = '1';
+        }
+        
+        // Close item modal
+        function closeItemModal() {
+            document.getElementById('itemModal').classList.remove('active');
+        }
+        
+        // Add item
+        async function addItem() {
+            const locationIndex = parseInt(document.getElementById('currentLocationId').value);
+            const itemCode = document.getElementById('itemCode').value.trim();
+            const itemName = document.getElementById('itemName').value.trim();
+            const itemQuantity = parseInt(document.getElementById('itemQuantity').value);
+            
+            if (!itemCode) {
+                alert('Por favor ingresa un código para el producto');
+                return;
+            }
+            
+            if (!itemName) {
+                alert('Por favor ingresa un nombre para el producto');
+                return;
+            }
+            
+            if (!itemQuantity || itemQuantity < 1) {
+                alert('Por favor ingresa una cantidad válida');
+                return;
+            }
+            
+            const data = await loadData();
+            
+            // Check if code already exists
+            const codeExists = data.locations.some(location => 
+                location.items.some(item => item.code === itemCode)
+            );
+            
+            if (codeExists) {
+                alert('Este código de producto ya existe');
+                return;
+            }
+            
+            data.locations[locationIndex].items.push({
+                code: itemCode,
+                name: itemName,
+                quantity: itemQuantity
+            });
+            
+            if (await saveData(data)) {
+                // Register initial entry in history
+                const history = await loadHistory();
+                history.push({
+                    type: 'entrada',
+                    locationName: data.locations[locationIndex].name,
+                    productCode: itemCode,
+                    productName: itemName,
+                    quantity: itemQuantity,
+                    date: new Date().toISOString(),
+                    notes: 'Producto agregado inicialmente',
+                    user: currentUser.name
+                });
+                await saveHistory(history);
+                
+                closeItemModal();
+                renderLocations(data.locations);
+                updateStats(data.locations);
+                renderHistory(history);
+            }
+        }
+        
+        // Open transaction modal
+        async function openTransactionModal(locationIndex, itemIndex, type) {
+            const data = await loadData();
+            const location = data.locations[locationIndex];
+            const item = location.items[itemIndex];
+            
+            document.getElementById('transactionModal').classList.add('active');
+            document.getElementById('transactionLocationId').value = locationIndex;
+            document.getElementById('transactionItemId').value = itemIndex;
+            document.getElementById('transactionType').value = type;
+            document.getElementById('transactionProductName').value = item.name;
+            document.getElementById('transactionCurrentQuantity').value = item.quantity;
+            document.getElementById('transactionQuantity').value = '1';
+            document.getElementById('transactionNotes').value = '';
+            
+            if (type === 'entrada') {
+                document.getElementById('transactionTitle').textContent = '📥 Registrar Entrada';
+                document.getElementById('transactionQuantityLabel').textContent = 'Cantidad a Ingresar';
+                document.getElementById('transactionSubmitBtn').textContent = 'Registrar Entrada';
+            } else {
+                document.getElementById('transactionTitle').textContent = '📤 Registrar Salida';
+                document.getElementById('transactionQuantityLabel').textContent = 'Cantidad a Retirar';
+                document.getElementById('transactionSubmitBtn').textContent = 'Registrar Salida';
+            }
+        }
+        
+        // Close transaction modal
+        function closeTransactionModal() {
+            document.getElementById('transactionModal').classList.remove('active');
+        }
+        
+        // Submit transaction
+        async function submitTransaction() {
+            const locationIndex = parseInt(document.getElementById('transactionLocationId').value);
+            const itemIndex = parseInt(document.getElementById('transactionItemId').value);
+            const type = document.getElementById('transactionType').value;
+            const quantity = parseInt(document.getElementById('transactionQuantity').value);
+            const notes = document.getElementById('transactionNotes').value.trim();
+            
+            if (!quantity || quantity < 1) {
+                alert('Por favor ingresa una cantidad válida');
+                return;
+            }
+            
+            const data = await loadData();
+            const location = data.locations[locationIndex];
+            const item = location.items[itemIndex];
+            
+            if (type === 'salida' && quantity > item.quantity) {
+                alert('No hay suficiente cantidad disponible. Cantidad actual: ' + item.quantity);
+                return;
+            }
+            
+            // Update quantity
+            if (type === 'entrada') {
+                item.quantity += quantity;
+            } else {
+                item.quantity -= quantity;
+            }
+            
+            // Save data
+            if (await saveData(data)) {
+                // Add to history
+                const history = await loadHistory();
+                history.push({
+                    type: type,
+                    locationName: location.name,
+                    productCode: item.code,
+                    productName: item.name,
+                    quantity: quantity,
+                    date: new Date().toISOString(),
+                    notes: notes || '',
+                    user: currentUser.name
+                });
+                await saveHistory(history);
+                
+                closeTransactionModal();
+                renderLocations(data.locations);
+                updateStats(data.locations);
+                renderHistory(history);
+            }
+        }
+        
+        // Delete item
+        async function deleteItem(locationIndex, itemIndex) {
+            if (!confirm('¿Estás seguro de eliminar este producto?')) {
+                return;
+            }
+            
+            const data = await loadData();
+            data.locations[locationIndex].items.splice(itemIndex, 1);
+            
+            if (await saveData(data)) {
+                renderLocations(data.locations);
+                updateStats(data.locations);
+            }
+        }
+        
+        // Load preset data from the image
+        async function loadPresetData() {
+            if (!confirm('¿Deseas cargar los datos iniciales? Esto reemplazará cualquier información existente.')) {
+                return;
+            }
+            
+            const presetData = {
+                locations: [
+                    {
+                        name: "CAVA DE PRODUCTO TERMINADO",
+                        storageType: "refrigeracion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA DE MATERIA PRIMA",
+                        storageType: "refrigeracion",
+                        items: []
+                    },
+                    {
+                        name: "TUNEL DE ENFRIAMIENTO",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA DE PRODUCTO EN PROCESO (1)",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA DE PRODUCTO EN PROCESO (2)",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA PRODUCTO TERMINADO APANADOS",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA PRODUCTO TERMINADO FRITURA",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "TUNEL DE CONGELACION",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA PRODUCTO TERMINADO AUXILIAR",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA DE PRODUCTO TERMINADO #5",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA DE MATERIA PRIMA CARNICA #1",
+                        storageType: "refrigeracion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA DE MATERIA PRIMA CARNICA #1 (Crudos)",
+                        storageType: "refrigeracion",
+                        items: []
+                    },
+                    {
+                        name: "TUNEL DE CONGELACION (Crudos)",
+                        storageType: "congelacion",
+                        items: []
+                    },
+                    {
+                        name: "CAVA DE PRODUCTO EN PROCESO (Crudos)",
+                        storageType: "congelacion",
+                        items: []
+                    }
+                ]
+            };
+            
+            if (await saveData(presetData)) {
+                renderLocations(presetData.locations);
+                updateStats(presetData.locations);
+                alert('Datos iniciales cargados correctamente');
+            }
+        }
+        
+        // Export data
+        async function exportData() {
+            const data = await loadData();
+            const history = await loadHistory();
+            const exportData = {
+                inventory: data,
+                history: history,
+                exportDate: new Date().toISOString()
+            };
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `inventario-almacen-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Initialize on load
+        initializeUsers();
+        checkSession();
+    </script>
+</body>
+</html>
